@@ -1,0 +1,50 @@
+{
+  "name": "momostudio-pro",
+  "version": "1.0.0",
+  "description": "MomoStudio Pro - Webcam Studio",
+  "main": "main.js",
+  "author": "Momo",
+  "scripts": {
+    "start":   "electron .",
+    "build":   "electron-builder --win",
+    "release": "electron-builder --win --publish always"
+  },
+  "devDependencies": {
+    "electron":         "latest",
+    "electron-builder": "latest"
+  },
+  "dependencies": {
+    "electron-updater": "^4.0.0"
+  },
+  "build": {
+    "appId":       "com.momo.momostudio-pro",
+    "productName": "MomoStudio Pro",
+    "copyright":   "© 2025 Momo",
+    "directories": { "output": "dist" },
+    "files": [
+      "index.html",
+      "renderer.js",
+      "main.js"
+    ],
+    "win": {
+      "target": [{ "target": "nsis", "arch": ["x64"] }],
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick":                           false,
+      "allowToChangeInstallationDirectory": true,
+      "installerIcon":                      "build/icon.ico",
+      "uninstallerIcon":                    "build/icon.ico",
+      "createDesktopShortcut":              true,
+      "createStartMenuShortcut":            true,
+      "shortcutName":                       "MomoStudio Pro",
+      "artifactName":                       "MomoStudio-Pro-Setup-${version}.exe"
+    },
+    "publish": {
+      "provider": "github",
+      "owner":    "mahmoudassas74",
+      "repo":     "momostudio-pro",
+      "releaseType": "release"
+    }
+  }
+}

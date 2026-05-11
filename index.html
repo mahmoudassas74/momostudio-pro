@@ -1,0 +1,1214 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <title>MomoStudio Pro</title>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/selfie_segmentation/selfie_segmentation.js" crossorigin="anonymous"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap');
+
+    :root {
+      --bg:        #0d0d1a;
+      --sidebar:   #111122;
+      --panel:     #13132a;
+      --card:      #1a1a35;
+      --border:    #2a2a50;
+      --accent:    #7c3aed;
+      --accent2:   #a855f7;
+      --glow:      rgba(124,58,237,0.35);
+      --text:      #e2e2f0;
+      --muted:     #7070a0;
+      --green:     #22c55e;
+      --red:       #ef4444;
+      --slider-track: #2a2a50;
+      --slider-thumb: #a855f7;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Cairo', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    /* ── Titlebar ── */
+    .titlebar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 20px;
+      height: 48px;
+      background: var(--sidebar);
+      border-bottom: 1px solid var(--border);
+      -webkit-app-region: drag;
+      flex-shrink: 0;
+    }
+    .titlebar-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .titlebar-logo {
+      width: 28px; height: 28px;
+    }
+    .titlebar-name {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .titlebar-name span { color: var(--accent2); }
+    .titlebar-controls {
+      display: flex;
+      gap: 8px;
+      -webkit-app-region: no-drag;
+    }
+    .titlebar-controls button {
+      width: 12px; height: 12px;
+      border-radius: 50%;
+      border: none;
+      cursor: pointer;
+    }
+    .btn-close  { background: #ef4444; }
+    .btn-min    { background: #f59e0b; }
+    .btn-max    { background: #22c55e; }
+
+    /* ── Main Layout ── */
+    .app {
+      display: flex;
+      flex: 1;
+      overflow: hidden;
+    }
+
+    /* ── Sidebar Icons ── */
+    .sidebar {
+      width: 64px;
+      background: var(--sidebar);
+      border-left: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 16px 0;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .sidebar-item {
+      width: 44px; height: 44px;
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      gap: 3px;
+      transition: background 0.2s;
+      color: var(--muted);
+      font-size: 9px;
+    }
+    .sidebar-item svg { width: 20px; height: 20px; }
+    .sidebar-item:hover { background: var(--card); color: var(--text); }
+    .sidebar-item.active {
+      background: var(--glow);
+      color: var(--accent2);
+      box-shadow: 0 0 14px var(--glow);
+    }
+    .sidebar-spacer { flex: 1; }
+
+    /* ── Left Panel ── */
+    .left-panel {
+      width: 300px;
+      background: var(--panel);
+      border-left: 1px solid var(--border);
+      overflow-y: auto;
+      flex-shrink: 0;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .left-panel::-webkit-scrollbar { width: 4px; }
+    .left-panel::-webkit-scrollbar-track { background: transparent; }
+    .left-panel::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+    .section {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+    }
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+    .section-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .section-title svg { width: 15px; height: 15px; color: var(--accent2); }
+
+    /* Select */
+    select {
+      width: 100%;
+      padding: 9px 12px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-family: 'Cairo', sans-serif;
+      font-size: 13px;
+      cursor: pointer;
+      margin-bottom: 10px;
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%237070a0' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: left 10px center;
+      padding-left: 32px;
+    }
+    select:focus { outline: none; border-color: var(--accent); }
+
+    .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+    .row2 select { margin-bottom: 0; }
+
+    /* Buttons */
+    .btn {
+      width: 100%;
+      padding: 10px;
+      border-radius: 8px;
+      border: none;
+      cursor: pointer;
+      font-family: 'Cairo', sans-serif;
+      font-size: 14px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: all 0.2s;
+    }
+    .btn-start {
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      color: #fff;
+      box-shadow: 0 4px 20px var(--glow);
+      margin-bottom: 8px;
+    }
+    .btn-start:hover { filter: brightness(1.15); }
+    .btn-stop {
+      background: rgba(239,68,68,0.15);
+      color: var(--red);
+      border: 1px solid rgba(239,68,68,0.3);
+    }
+    .btn-stop:hover { background: rgba(239,68,68,0.25); }
+    .btn-reset {
+      background: var(--panel);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      font-size: 13px;
+    }
+    .btn-reset:hover { color: var(--text); border-color: var(--accent); }
+
+    /* Settings rows */
+    .setting-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 13px;
+    }
+    .setting-row:last-child { border-bottom: none; }
+    .setting-label { color: var(--muted); }
+    .setting-value { color: var(--text); font-weight: 600; }
+
+    /* Help items */
+    .help-item {
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .help-item:last-child { border-bottom: none; }
+    .help-q { font-size: 13px; font-weight: 700; color: var(--accent2); margin-bottom: 4px; }
+    .help-a { font-size: 12px; color: var(--muted); line-height: 1.6; }
+
+    /* ── Settings Tabs ── */
+    .settings-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-bottom: 4px;
+    }
+    .stab {
+      padding: 8px 6px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--muted);
+      font-family: 'Cairo', sans-serif;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      text-align: center;
+    }
+    .stab:hover { color: var(--text); border-color: var(--accent); }
+    .stab.active {
+      background: var(--glow);
+      color: var(--accent2);
+      border-color: var(--accent);
+    }
+
+    /* ── Theme Grid ── */
+    .theme-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 4px;
+    }
+    .theme-card {
+      border-radius: 8px;
+      border: 2px solid var(--border);
+      padding: 8px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.2s;
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .theme-card:hover { border-color: var(--accent); color: var(--text); }
+    .theme-card.active { border-color: var(--accent2); color: var(--accent2); box-shadow: 0 0 10px var(--glow); }
+    .theme-preview { width: 100%; height: 28px; border-radius: 5px; }
+
+    /* ── Font Size Buttons ── */
+    .font-size-btns {
+      display: flex;
+      gap: 8px;
+      margin-top: 4px;
+    }
+    .fsz-btn {
+      flex: 1;
+      padding: 8px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--muted);
+      font-family: 'Cairo', sans-serif;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .fsz-btn:hover { border-color: var(--accent); color: var(--text); }
+    .fsz-btn.active { background: var(--glow); color: var(--accent2); border-color: var(--accent); }
+
+    /* ── Language Buttons ── */
+    .lang-btns { display: flex; gap: 8px; margin-top: 4px; }
+    .lang-btn {
+      flex: 1;
+      padding: 9px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--muted);
+      font-family: 'Cairo', sans-serif;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .lang-btn:hover { border-color: var(--accent); color: var(--text); }
+    .lang-btn.active { background: var(--glow); color: var(--accent2); border-color: var(--accent); }
+
+    /* ── Quality Options ── */
+    .quality-options { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
+    .quality-opt { cursor: pointer; }
+    .quality-opt input { display: none; }
+    .quality-card {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      transition: all 0.2s;
+    }
+    .quality-opt input:checked + .quality-card {
+      border-color: var(--accent);
+      background: var(--glow);
+    }
+    .quality-card:hover { border-color: var(--accent); }
+    .quality-icon { font-size: 18px; }
+    .quality-name { font-size: 13px; font-weight: 700; color: var(--text); }
+    .quality-desc { font-size: 11px; color: var(--muted); }
+
+    /* ── Keyboard Shortcuts ── */
+    .shortcut-list { display: flex; flex-direction: column; gap: 4px; }
+    .shortcut-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .shortcut-row:last-child { border-bottom: none; }
+    .shortcut-action { font-size: 12px; color: var(--muted); }
+    .shortcut-keys { display: flex; align-items: center; gap: 3px; }
+    kbd {
+      display: inline-block;
+      padding: 2px 7px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-bottom-width: 2px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-family: monospace;
+      color: var(--accent2);
+    }
+    .shortcut-keys span { color: var(--muted); font-size: 11px; }
+
+    /* Toggle */
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+    .toggle-label { font-size: 13px; color: var(--text); display: flex; align-items: center; gap: 6px; }
+    .toggle-switch {
+      position: relative;
+      width: 36px; height: 20px;
+    }
+    .toggle-switch input { opacity: 0; width: 0; height: 0; }
+    .toggle-slider {
+      position: absolute;
+      inset: 0;
+      background: var(--border);
+      border-radius: 20px;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+    .toggle-slider::before {
+      content: '';
+      position: absolute;
+      left: 3px; top: 3px;
+      width: 14px; height: 14px;
+      background: #fff;
+      border-radius: 50%;
+      transition: 0.3s;
+    }
+    .toggle-switch input:checked + .toggle-slider { background: var(--accent); }
+    .toggle-switch input:checked + .toggle-slider::before { transform: translateX(16px); }
+
+    /* Slider */
+    .slider-group { margin-bottom: 12px; }
+    .slider-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .slider-label span:last-child { color: var(--accent2); font-weight: 600; }
+    input[type="range"] {
+      width: 100%;
+      height: 4px;
+      -webkit-appearance: none;
+      appearance: none;
+      background: var(--slider-track);
+      border-radius: 4px;
+      outline: none;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 14px; height: 14px;
+      border-radius: 50%;
+      background: var(--slider-thumb);
+      box-shadow: 0 0 6px var(--glow);
+      cursor: pointer;
+    }
+
+    /* ── Preview Area ── */
+    .preview-area {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg);
+      padding: 20px;
+      gap: 12px;
+      overflow: hidden;
+    }
+
+    .preview-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 20px;
+      font-weight: 700;
+    }
+    .brand svg { width: 32px; height: 32px; }
+    .brand-name { color: var(--text); }
+    .brand-name span { color: var(--accent2); }
+
+    .preview-box {
+      flex: 1;
+      background: #080814;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      overflow: hidden;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    video { display: none; }
+    canvas { width: 100%; height: 100%; object-fit: contain; }
+
+    .preview-placeholder {
+      position: absolute;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      text-align: center;
+    }
+    .placeholder-icon {
+      width: 100px; height: 100px;
+      opacity: 0.85;
+      filter: drop-shadow(0 0 24px var(--accent));
+      animation: pulse 2.5s ease-in-out infinite;
+    }
+    @keyframes pulse {
+      0%,100% { filter: drop-shadow(0 0 16px var(--accent)); }
+      50%      { filter: drop-shadow(0 0 32px var(--accent2)); }
+    }
+    .placeholder-title { font-size: 20px; font-weight: 700; color: var(--text); }
+    .placeholder-sub   { font-size: 13px; color: var(--muted); }
+
+    .fps-badge {
+      position: absolute;
+      top: 12px; left: 12px;
+      background: rgba(13,13,26,0.8);
+      border: 1px solid var(--border);
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-family: monospace;
+      color: var(--accent2);
+      display: none;
+    }
+    .status-badge {
+      position: absolute;
+      top: 12px; right: 12px;
+      background: rgba(13,13,26,0.8);
+      border: 1px solid var(--border);
+      padding: 4px 12px;
+      border-radius: 6px;
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .status-dot {
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: var(--muted);
+    }
+    .status-dot.live { background: var(--green); box-shadow: 0 0 6px var(--green); }
+
+    /* ── Status Bar ── */
+    .statusbar {
+      height: 36px;
+      background: var(--sidebar);
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 20px;
+      font-size: 12px;
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+    .statusbar-left { display: flex; align-items: center; gap: 16px; }
+    .statusbar-item { display: flex; align-items: center; gap: 5px; }
+    .statusbar-item .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); }
+    .statusbar-right { display: flex; align-items: center; gap: 6px; color: var(--accent2); font-weight: 600; }
+  </style>
+</head>
+<body>
+
+  <!-- Titlebar -->
+  <div class="titlebar">
+    <div class="titlebar-left">
+      <svg class="titlebar-logo" viewBox="0 0 40 40" fill="none">
+        <rect width="40" height="40" rx="10" fill="url(#tg)"/>
+        <circle cx="20" cy="18" r="8" stroke="#fff" stroke-width="2" fill="none"/>
+        <circle cx="20" cy="18" r="4" fill="#fff" opacity=".6"/>
+        <path d="M13 28 Q20 24 27 28" stroke="#fff" stroke-width="2" stroke-linecap="round" fill="none"/>
+        <defs>
+          <linearGradient id="tg" x1="0" y1="0" x2="40" y2="40" gradientUnits="userSpaceOnUse">
+            <stop stop-color="#7c3aed"/>
+            <stop offset="1" stop-color="#a855f7"/>
+          </linearGradient>
+        </defs>
+      </svg>
+      <span class="titlebar-name">MomoStudio <span>Pro</span></span>
+    </div>
+    <div class="titlebar-controls">
+      <button class="btn-close"></button>
+      <button class="btn-min"></button>
+      <button class="btn-max"></button>
+    </div>
+  </div>
+
+  <div class="app">
+
+    <!-- Sidebar -->
+    <div class="sidebar">
+      <div class="sidebar-item active" id="nav-camera" title="الكاميرا">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
+        الكاميرا
+      </div>
+      <div class="sidebar-item" id="nav-bg" title="الخلفية">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
+        الخلفية
+      </div>
+      <div class="sidebar-spacer"></div>
+      <div class="sidebar-item" id="nav-settings" title="الإعدادات">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-2 2 2 2 0 01-2-2v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83 0 2 2 0 010-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 01-2-2 2 2 0 012-2h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 010-2.83 2 2 0 012.83 0l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 012-2 2 2 0 012 2v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 0 2 2 0 010 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 012 2 2 2 0 01-2 2h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+        الإعدادات
+      </div>
+      <div class="sidebar-item" id="nav-help" title="مساعدة">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 015.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        مساعدة
+      </div>
+    </div>
+
+    <!-- Left Panel -->
+    <div class="left-panel">
+
+      <!-- ═══ CAMERA PANEL ═══ -->
+      <div id="panel-camera">
+        <div class="section">
+          <div class="section-header">
+            <div class="section-title">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
+              الكاميرا
+            </div>
+          </div>
+          <select id="cameraSelect"><option>جاري التحميل...</option></select>
+          <div class="row2">
+            <select id="qualitySelect">
+              <option value="640x480">480p</option>
+              <option value="1280x720" selected>720p</option>
+              <option value="1920x1080">1080p</option>
+            </select>
+            <select id="fpsSelect">
+              <option value="30" selected>30 FPS</option>
+              <option value="60">60 FPS</option>
+            </select>
+          </div>
+          <button class="btn btn-start" id="startBtn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+            تشغيل الكاميرا
+          </button>
+          <button class="btn btn-stop" id="stopBtn">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="3" width="18" height="18" rx="2"/></svg>
+            إيقاف
+          </button>
+        </div>
+
+        <div class="section">
+          <div class="section-header">
+            <div class="section-title">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+              التأثيرات العامة
+            </div>
+          </div>
+          <div class="slider-group">
+            <div class="slider-label"><span>☀️ السطوع</span><span id="brightnessVal">100%</span></div>
+            <input type="range" id="brightness" min="50" max="200" value="100"/>
+          </div>
+          <div class="slider-group">
+            <div class="slider-label"><span>◑ التباين</span><span id="contrastVal">100%</span></div>
+            <input type="range" id="contrast" min="50" max="200" value="100"/>
+          </div>
+          <div class="slider-group">
+            <div class="slider-label"><span>🌈 التشبع</span><span id="saturateVal">100%</span></div>
+            <input type="range" id="saturate" min="0" max="200" value="100"/>
+          </div>
+          <button class="btn btn-reset" id="resetBtn">🔄 إعادة الضبط</button>
+        </div>
+      </div>
+
+      <!-- ═══ BACKGROUND PANEL ═══ -->
+      <div id="panel-bg" style="display:none;">
+        <div class="section">
+          <div class="section-header">
+            <div class="section-title">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/></svg>
+              عزل الخلفية
+            </div>
+          </div>
+          <div class="toggle-row">
+            <span class="toggle-label">تفعيل عزل الخلفية</span>
+            <label class="toggle-switch">
+              <input type="checkbox" id="bgBlurToggle"/>
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+          <div class="slider-group">
+            <div class="slider-label"><span>Blur قوة</span><span id="bgBlurVal">15px</span></div>
+            <input type="range" id="bgBlur" min="0" max="40" value="15"/>
+          </div>
+          <div class="slider-group">
+            <div class="slider-label"><span>نعومة الحواف</span><span id="featherVal">3px</span></div>
+            <input type="range" id="feather" min="0" max="10" value="3"/>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══ SETTINGS PANEL ═══ -->
+      <div id="panel-settings" style="display:none;">
+
+        <!-- Settings Tabs -->
+        <div class="settings-tabs">
+          <button class="stab active" data-tab="cam">📷 الكاميرا</button>
+          <button class="stab" data-tab="appearance">🎨 المظهر</button>
+          <button class="stab" data-tab="perf">⚡ الأداء</button>
+          <button class="stab" data-tab="keys">⌨️ الاختصارات</button>
+        </div>
+
+        <!-- ── Camera Settings ── -->
+        <div class="stab-panel" id="stab-cam">
+          <div class="section">
+            <div class="section-header">
+              <div class="section-title">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
+                إعدادات الكاميرا
+              </div>
+            </div>
+
+            <div class="toggle-row">
+              <span class="toggle-label">عكس الصورة أفقياً (Mirror)</span>
+              <label class="toggle-switch">
+                <input type="checkbox" id="flipToggle"/>
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+
+            <div class="toggle-row">
+              <span class="toggle-label">تشغيل تلقائي عند الفتح</span>
+              <label class="toggle-switch">
+                <input type="checkbox" id="autoStartToggle"/>
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+
+            <div class="slider-group" style="margin-top:4px;">
+              <div class="slider-label"><span>🔍 تكبير (Zoom)</span><span id="zoomVal">1.0×</span></div>
+              <input type="range" id="zoomSlider" min="10" max="30" value="10"/>
+            </div>
+
+            <div class="slider-group">
+              <div class="slider-label"><span>↩️ دوران الصورة</span><span id="rotateVal">0°</span></div>
+              <input type="range" id="rotateSlider" min="0" max="3" value="0" step="1"/>
+            </div>
+
+            <div class="setting-row" style="margin-top:8px;">
+              <span class="setting-label">الدقة الافتراضية</span>
+              <select id="defQuality" style="width:auto;margin:0;padding:5px 8px;font-size:12px;">
+                <option value="640x480">480p</option>
+                <option value="1280x720" selected>720p</option>
+                <option value="1920x1080">1080p</option>
+              </select>
+            </div>
+            <div class="setting-row">
+              <span class="setting-label">الـ FPS الافتراضي</span>
+              <select id="defFps" style="width:auto;margin:0;padding:5px 8px;font-size:12px;">
+                <option value="30" selected>30 FPS</option>
+                <option value="60">60 FPS</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── Appearance Settings ── -->
+        <div class="stab-panel" id="stab-appearance" style="display:none;">
+          <div class="section">
+            <div class="section-header">
+              <div class="section-title">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/></svg>
+                الثيم
+              </div>
+            </div>
+            <div class="theme-grid">
+              <div class="theme-card active" data-theme="purple" title="بنفسجي (افتراضي)">
+                <div class="theme-preview" style="background:linear-gradient(135deg,#7c3aed,#a855f7)"></div>
+                <span>بنفسجي</span>
+              </div>
+              <div class="theme-card" data-theme="blue" title="أزرق">
+                <div class="theme-preview" style="background:linear-gradient(135deg,#1d4ed8,#3b82f6)"></div>
+                <span>أزرق</span>
+              </div>
+              <div class="theme-card" data-theme="green" title="أخضر">
+                <div class="theme-preview" style="background:linear-gradient(135deg,#15803d,#22c55e)"></div>
+                <span>أخضر</span>
+              </div>
+              <div class="theme-card" data-theme="red" title="أحمر">
+                <div class="theme-preview" style="background:linear-gradient(135deg,#b91c1c,#ef4444)"></div>
+                <span>أحمر</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="section">
+            <div class="section-header">
+              <div class="section-title">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/></svg>
+                حجم الخط
+              </div>
+            </div>
+            <div class="font-size-btns">
+              <button class="fsz-btn" data-size="12">S</button>
+              <button class="fsz-btn active" data-size="14">M</button>
+              <button class="fsz-btn" data-size="16">L</button>
+              <button class="fsz-btn" data-size="18">XL</button>
+            </div>
+          </div>
+
+          <div class="section">
+            <div class="section-header">
+              <div class="section-title">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 010 20M12 2a15.3 15.3 0 000 20"/></svg>
+                اللغة
+              </div>
+            </div>
+            <div class="lang-btns">
+              <button class="lang-btn active" data-lang="ar">العربية</button>
+              <button class="lang-btn" data-lang="en">English</button>
+            </div>
+          </div>
+
+          <div class="section">
+            <div class="toggle-row">
+              <span class="toggle-label">إظهار عداد FPS</span>
+              <label class="toggle-switch">
+                <input type="checkbox" id="showFpsToggle" checked/>
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+            <div class="toggle-row">
+              <span class="toggle-label">تأثيرات الحركة (Animations)</span>
+              <label class="toggle-switch">
+                <input type="checkbox" id="animToggle" checked/>
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── Performance Settings ── -->
+        <div class="stab-panel" id="stab-perf" style="display:none;">
+          <div class="section">
+            <div class="section-header">
+              <div class="section-title">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+                جودة المعالجة
+              </div>
+            </div>
+            <div class="quality-options">
+              <label class="quality-opt">
+                <input type="radio" name="qualMode" value="performance" id="qPerf"/>
+                <div class="quality-card">
+                  <div class="quality-icon">🚀</div>
+                  <div class="quality-info">
+                    <div class="quality-name">أداء عالي</div>
+                    <div class="quality-desc">GPU أقل، FPS أعلى</div>
+                  </div>
+                </div>
+              </label>
+              <label class="quality-opt">
+                <input type="radio" name="qualMode" value="balanced" id="qBal" checked/>
+                <div class="quality-card active">
+                  <div class="quality-icon">⚖️</div>
+                  <div class="quality-info">
+                    <div class="quality-name">متوازن</div>
+                    <div class="quality-desc">توازن بين الجودة والأداء</div>
+                  </div>
+                </div>
+              </label>
+              <label class="quality-opt">
+                <input type="radio" name="qualMode" value="quality" id="qQual"/>
+                <div class="quality-card">
+                  <div class="quality-icon">💎</div>
+                  <div class="quality-info">
+                    <div class="quality-name">جودة عالية</div>
+                    <div class="quality-desc">أفضل نتيجة، GPU أعلى</div>
+                  </div>
+                </div>
+              </label>
+            </div>
+          </div>
+
+          <div class="section">
+            <div class="section-header">
+              <div class="section-title">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+                خيارات GPU
+              </div>
+            </div>
+            <div class="toggle-row">
+              <span class="toggle-label">تسريع الـ GPU (OffscreenCanvas)</span>
+              <label class="toggle-switch">
+                <input type="checkbox" id="gpuAccelToggle" checked/>
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+            <div class="toggle-row">
+              <span class="toggle-label">تحديد الـ FPS تلقائياً</span>
+              <label class="toggle-switch">
+                <input type="checkbox" id="autoFpsToggle" checked/>
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+            <div class="slider-group" style="margin-top:4px;">
+              <div class="slider-label"><span>🔄 أقصى FPS للمعالجة</span><span id="maxFpsVal">30</span></div>
+              <input type="range" id="maxFpsSlider" min="10" max="60" value="30" step="5"/>
+            </div>
+          </div>
+
+          <div class="section">
+            <div class="setting-row">
+              <span class="setting-label">نموذج AI</span>
+              <span class="setting-value" style="color:var(--accent2)">MediaPipe v0</span>
+            </div>
+            <div class="setting-row">
+              <span class="setting-label">وضع الأداء الحالي</span>
+              <span class="setting-value" style="color:var(--green)">محسَّن ✓</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── Keyboard Shortcuts ── -->
+        <div class="stab-panel" id="stab-keys" style="display:none;">
+          <div class="section">
+            <div class="section-header">
+              <div class="section-title">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M6 8h.01M10 8h.01M14 8h.01M18 8h.01M6 12h.01M10 12h.01M14 12h.01M18 12h.01M6 16h12"/></svg>
+                اختصارات لوحة المفاتيح
+              </div>
+            </div>
+            <div class="shortcut-list">
+              <div class="shortcut-row">
+                <span class="shortcut-action">تشغيل / إيقاف الكاميرا</span>
+                <div class="shortcut-keys"><kbd>Space</kbd></div>
+              </div>
+              <div class="shortcut-row">
+                <span class="shortcut-action">عكس الصورة (Mirror)</span>
+                <div class="shortcut-keys"><kbd>Ctrl</kbd><span>+</span><kbd>M</kbd></div>
+              </div>
+              <div class="shortcut-row">
+                <span class="shortcut-action">تفعيل عزل الخلفية</span>
+                <div class="shortcut-keys"><kbd>Ctrl</kbd><span>+</span><kbd>B</kbd></div>
+              </div>
+              <div class="shortcut-row">
+                <span class="shortcut-action">إعادة الضبط</span>
+                <div class="shortcut-keys"><kbd>Ctrl</kbd><span>+</span><kbd>R</kbd></div>
+              </div>
+              <div class="shortcut-row">
+                <span class="shortcut-action">الكاميرا التالية</span>
+                <div class="shortcut-keys"><kbd>Ctrl</kbd><span>+</span><kbd>→</kbd></div>
+              </div>
+              <div class="shortcut-row">
+                <span class="shortcut-action">تبويب الكاميرا</span>
+                <div class="shortcut-keys"><kbd>Alt</kbd><span>+</span><kbd>1</kbd></div>
+              </div>
+              <div class="shortcut-row">
+                <span class="shortcut-action">تبويب الخلفية</span>
+                <div class="shortcut-keys"><kbd>Alt</kbd><span>+</span><kbd>2</kbd></div>
+              </div>
+              <div class="shortcut-row">
+                <span class="shortcut-action">تبويب الإعدادات</span>
+                <div class="shortcut-keys"><kbd>Alt</kbd><span>+</span><kbd>3</kbd></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- ═══ HELP PANEL ═══ -->
+      <div id="panel-help" style="display:none;">
+        <div class="section">
+          <div class="section-header">
+            <div class="section-title">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 015.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+              المساعدة
+            </div>
+          </div>
+          <div class="help-item">
+            <div class="help-q">كيف أشغّل الكاميرا؟</div>
+            <div class="help-a">اختر الكاميرا والدقة والـ FPS ثم اضغط "تشغيل الكاميرا".</div>
+          </div>
+          <div class="help-item">
+            <div class="help-q">كيف أفعّل عزل الخلفية؟</div>
+            <div class="help-a">اذهب لتبويب "الخلفية" وفعّل مفتاح "عزل الخلفية"، ثم اضبط قوة الـ Blur ونعومة الحواف.</div>
+          </div>
+          <div class="help-item">
+            <div class="help-q">الـ CPU/GPU عالي جداً؟</div>
+            <div class="help-a">قلّل الدقة إلى 720p أو قلّل الـ FPS إلى 30، وأوقف عزل الخلفية لو مش محتاجه.</div>
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="section-header">
+            <div class="section-title">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+              عن التطبيق
+            </div>
+          </div>
+          <div class="setting-row">
+            <span class="setting-label">الاسم</span>
+            <span class="setting-value">MomoStudio Pro</span>
+          </div>
+          <div class="setting-row">
+            <span class="setting-label">الإصدار</span>
+            <span class="setting-value">1.0.0</span>
+          </div>
+          <div class="setting-row">
+            <span class="setting-label">المطوّر</span>
+            <span class="setting-value" style="color:var(--accent2)">Momo</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Preview -->
+    <div class="preview-area">
+      <div class="preview-header">
+        <div></div>
+        <div class="brand">
+          <svg viewBox="0 0 40 40" fill="none">
+            <rect width="40" height="40" rx="10" fill="url(#bg2)"/>
+            <circle cx="20" cy="17" r="8" stroke="#fff" stroke-width="2" fill="none"/>
+            <circle cx="20" cy="17" r="3.5" fill="#fff" opacity=".7"/>
+            <circle cx="26" cy="12" r="1.5" fill="#fff" opacity=".5"/>
+            <path d="M13 27 Q20 23 27 27" stroke="#fff" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+            <defs>
+              <linearGradient id="bg2" x1="0" y1="0" x2="40" y2="40">
+                <stop stop-color="#7c3aed"/><stop offset="1" stop-color="#a855f7"/>
+              </linearGradient>
+            </defs>
+          </svg>
+          <span class="brand-name">Momo<span>Studio</span> Pro</span>
+        </div>
+      </div>
+
+      <div class="preview-box">
+        <video id="video" autoplay playsinline muted></video>
+        <canvas id="canvas"></canvas>
+
+        <div class="preview-placeholder" id="placeholder">
+          <svg class="placeholder-icon" viewBox="0 0 100 100" fill="none">
+            <rect x="10" y="20" width="80" height="60" rx="12" stroke="url(#pg)" stroke-width="3"/>
+            <circle cx="50" cy="50" r="18" stroke="url(#pg)" stroke-width="3"/>
+            <circle cx="50" cy="50" r="8" fill="url(#pg)" opacity=".6"/>
+            <circle cx="68" cy="28" r="4" fill="url(#pg)" opacity=".8"/>
+            <path d="M35 75 Q50 68 65 75" stroke="url(#pg)" stroke-width="2.5" stroke-linecap="round"/>
+            <defs>
+              <linearGradient id="pg" x1="0" y1="0" x2="100" y2="100" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#7c3aed"/><stop offset="1" stop-color="#a855f7"/>
+              </linearGradient>
+            </defs>
+          </svg>
+          <div class="placeholder-title">اضغط تشغيل الكاميرا للبدء</div>
+          <div class="placeholder-sub">سيظهر بث الكاميرا هنا بعد التشغيل</div>
+        </div>
+
+        <div class="fps-badge" id="fpsBadge">0 FPS</div>
+        <div class="status-badge" id="statusBadge">
+          <div class="status-dot" id="statusDot"></div>
+          <span id="statusText">استعداد</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Status Bar -->
+  <div class="statusbar">
+    <div class="statusbar-left">
+      <div class="statusbar-item">
+        <div class="dot" id="sbDot" style="background:var(--muted)"></div>
+        <span id="sbDevice">لا يوجد جهاز</span>
+      </div>
+      <span id="sbRes">—</span>
+      <span id="sbFps">—</span>
+    </div>
+    <div class="statusbar-right">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M8.56 2.75c4.37 6.03 6.02 9.42 8.03 17.72m2.54-15.38c-3.72 4.35-8.94 5.66-16.88 5.85m19.5 1.9c-3.5-.93-6.63-.82-8.94 0-2.58.92-5.01 2.86-7.44 6.32"/></svg>
+      جاهز للبث
+    </div>
+  </div>
+
+  <script>
+    // ── Sidebar Navigation ──
+    const navMap = {
+      'nav-camera':   'panel-camera',
+      'nav-bg':       'panel-bg',
+      'nav-settings': 'panel-settings',
+      'nav-help':     'panel-help',
+    };
+    const allNavItems = document.querySelectorAll('.sidebar-item[id]');
+    const allPanels   = document.querySelectorAll('.left-panel > div[id]');
+
+    function showPanel(panelId) {
+      allPanels.forEach(p => { p.style.display = 'none'; });
+      const p = document.getElementById(panelId);
+      if (p) { p.style.display = 'flex'; p.style.flexDirection = 'column'; p.style.gap = '12px'; }
+    }
+
+    allNavItems.forEach(item => {
+      item.addEventListener('click', () => {
+        allNavItems.forEach(n => n.classList.remove('active'));
+        item.classList.add('active');
+        showPanel(navMap[item.id]);
+      });
+    });
+
+    // ── Settings Sub-Tabs ──
+    const stabs = document.querySelectorAll('.stab');
+    stabs.forEach(tab => {
+      tab.addEventListener('click', () => {
+        stabs.forEach(t => t.classList.remove('active'));
+        tab.classList.add('active');
+        document.querySelectorAll('.stab-panel').forEach(p => p.style.display = 'none');
+        const target = document.getElementById('stab-' + tab.dataset.tab);
+        if (target) { target.style.display = 'flex'; target.style.flexDirection = 'column'; target.style.gap = '12px'; }
+      });
+    });
+
+    // ── Theme Switcher ──
+    const themes = {
+      purple: { accent: '#7c3aed', accent2: '#a855f7', glow: 'rgba(124,58,237,0.35)' },
+      blue:   { accent: '#1d4ed8', accent2: '#3b82f6', glow: 'rgba(59,130,246,0.35)' },
+      green:  { accent: '#15803d', accent2: '#22c55e', glow: 'rgba(34,197,94,0.35)'  },
+      red:    { accent: '#b91c1c', accent2: '#ef4444', glow: 'rgba(239,68,68,0.35)'  },
+    };
+    document.querySelectorAll('.theme-card').forEach(card => {
+      card.addEventListener('click', () => {
+        document.querySelectorAll('.theme-card').forEach(c => c.classList.remove('active'));
+        card.classList.add('active');
+        const t = themes[card.dataset.theme];
+        if (t) {
+          document.documentElement.style.setProperty('--accent',  t.accent);
+          document.documentElement.style.setProperty('--accent2', t.accent2);
+          document.documentElement.style.setProperty('--glow',    t.glow);
+          document.documentElement.style.setProperty('--slider-thumb', t.accent2);
+        }
+      });
+    });
+
+    // ── Font Size ──
+    document.querySelectorAll('.fsz-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.fsz-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        document.documentElement.style.fontSize = btn.dataset.size + 'px';
+      });
+    });
+
+    // ── Language ──
+    document.querySelectorAll('.lang-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.lang-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        document.documentElement.setAttribute('lang', btn.dataset.lang);
+        document.documentElement.setAttribute('dir', btn.dataset.lang === 'ar' ? 'rtl' : 'ltr');
+      });
+    });
+
+    // ── Show FPS toggle ──
+    document.getElementById('showFpsToggle').addEventListener('change', function() {
+      const badge = document.getElementById('fpsBadge');
+      if (badge.style.display === 'block') badge.style.display = this.checked ? 'block' : 'none';
+    });
+
+    // ── Zoom slider ──
+    document.getElementById('zoomSlider').addEventListener('input', function() {
+      const z = (this.value / 10).toFixed(1);
+      document.getElementById('zoomVal').textContent = z + '×';
+      const canvas = document.getElementById('canvas');
+      canvas.style.transform = `scale(${z})`;
+    });
+
+    // ── Rotate slider ──
+    const rotateAngles = [0, 90, 180, 270];
+    document.getElementById('rotateSlider').addEventListener('input', function() {
+      const deg = rotateAngles[parseInt(this.value)];
+      document.getElementById('rotateVal').textContent = deg + '°';
+      document.getElementById('canvas').style.transform =
+        `scale(${(document.getElementById('zoomSlider').value/10).toFixed(1)}) rotate(${deg}deg)`;
+    });
+
+    // ── Flip toggle → apply to canvas via renderer ──
+    document.getElementById('flipToggle').addEventListener('change', function() {
+      window._flipEnabled = this.checked;
+    });
+
+    // ── Max FPS slider ──
+    document.getElementById('maxFpsSlider').addEventListener('input', function() {
+      document.getElementById('maxFpsVal').textContent = this.value;
+      window._maxFpsOverride = parseInt(this.value);
+    });
+
+    // ── Keyboard shortcuts ──
+    document.addEventListener('keydown', e => {
+      const tag = document.activeElement.tagName;
+      if (tag === 'INPUT' || tag === 'SELECT') return;
+
+      // Space → start/stop
+      if (e.code === 'Space') {
+        e.preventDefault();
+        const startBtn = document.getElementById('startBtn');
+        const stopBtn  = document.getElementById('stopBtn');
+        if (window._cameraRunning) stopBtn.click(); else startBtn.click();
+      }
+      // Ctrl+M → mirror
+      if (e.ctrlKey && e.key === 'm') { e.preventDefault(); const f = document.getElementById('flipToggle'); f.checked = !f.checked; f.dispatchEvent(new Event('change')); }
+      // Ctrl+B → bg blur
+      if (e.ctrlKey && e.key === 'b') { e.preventDefault(); const b = document.getElementById('bgBlurToggle'); b.checked = !b.checked; }
+      // Ctrl+R → reset
+      if (e.ctrlKey && e.key === 'r') { e.preventDefault(); document.getElementById('resetBtn').click(); }
+      // Alt+1/2/3 → nav tabs
+      if (e.altKey && e.key === '1') document.getElementById('nav-camera').click();
+      if (e.altKey && e.key === '2') document.getElementById('nav-bg').click();
+      if (e.altKey && e.key === '3') document.getElementById('nav-settings').click();
+      // Ctrl+→ → next camera
+      if (e.ctrlKey && e.key === 'ArrowLeft') {
+        const sel = document.getElementById('cameraSelect');
+        if (sel.selectedIndex < sel.options.length - 1) sel.selectedIndex++;
+        else sel.selectedIndex = 0;
+      }
+    });
+  </script>
+  <script src="renderer.js"></script>
+</body>
+</html>
